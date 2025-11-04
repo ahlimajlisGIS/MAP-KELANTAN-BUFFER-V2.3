@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+    <link rel="stylesheet" href="css/leaflet.css">
+    <link rel="stylesheet" href="css/qgis2web.css">
+    <link rel="stylesheet" href="css/fontawesome-all.min.css">
+    <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+    <title>EV Charger Kelantan</title>
+</head>
+<body>
+<div id="map"></div>
+
+<script src="js/leaflet.js"></script>
+<script src="js/qgis2web_expressions.js"></script>
+<script src="js/leaflet-hash.js"></script>
+<script src="data/KELANTANV2_1.js"></script>
+<script src="data/BUFFERCRSASAL_2.js"></script>
+
+<script>
+    // === Paparan peta asas ===
+    var map = L.map('map', { zoomControl: true })
+        .fitBounds([[5.120977904693497,101.02154683734267],[6.462052147881401,103.39455880663203]]);
+
+    // === Google Satellite Layer ===
+    L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        attribution: ''
+    }).addTo(map);
+
+    // === Ikon EV Charger (PNG custom) ===
+    var evIcon = L.icon({
+        iconUrl: 'images/evcharger.png', // <-- pastikan nama fail & folder betul
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -10]
+    });
+
+    // === Lapisan Stesen EV ===
+    function onEachStation(feature, layer) {
+        var props = feature.properties;
+        var popup = '<strong>' + (props.Nama_Station || '') + '</strong><br>'
+            + 'Operator: ' + (props.Operator || '') + '<br>'
+            + 'Jenis: ' + (props.Jenis_Pengecas || '') + '<br>'
+            + 'Kuasa: ' + (props["Kuasa(Kw)"] || '') + ' kW<br>'
+            + 'Harga: ' + (props.Harga || '');
+        layer.bindPopup(popup);
+    }
+
+    var stationLayer = L.geoJSON(json_KELANTANV2_1, {
+        pointToLayer: function (feature, latlng) {
+            return L.marker(latlng, { icon: evIcon });
+        },
+        onEachFeature: onEachStation
+    }).addTo(map);
+
+    // === Lapisan Buffer (warna merah + separa lut/transparens) ===
+    function onEachBuffer(feature, layer) {
+        var props = feature.properties;
+        var popup = '<strong>' + (props.Nama_Stati || '') + '</strong><br>'
+            + 'Operator: ' + (props.Operator || '') + '<br>'
+            + 'Kuasa: ' + (props["Kuasa(Kw)"] || '') + ' kW';
+        layer.bindPopup(popup);
+    }
+
+    var bufferLayer = L.geoJSON(json_BUFFERCRSASAL_2, {
+        style: function (feature) {
+            return {
+                color: '#e41a1c',       // warna garisan tepi merah
+                weight: 2,
+                fillColor: '#e41a1c',   // warna dalam merah
+                fillOpacity: 0.25,      // transparen buffer
+            };
+        },
+        onEachFeature: onEachBuffer
+    }).addTo(map);
+
+</script>
+</body>
+</html>
+
+
+
